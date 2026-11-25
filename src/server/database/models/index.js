@@ -8,6 +8,10 @@ import basicReportDataSchema from "../schemas/basicReportData.js";
 import reportLoadingStateSchema from "../schemas/reportLoadingState.js";
 import weeklyPricesAndDiscountsSchema from "../schemas/weeklyPricesAndDiscounts.js";
 
+// import lastLoadedReportSchema from "../schemas/lastLoadedReport.js";
+// import emptyReportPeriodsItemSchema from "../schemas/emptyReportPeriods.js";
+// import reportPeriodsQueueItemSchema from "../schemas/reportPeriodsQueue.js";
+
 var skuModel = dbClient.model("Sku", skuSchema);
 var userModel = dbClient.model("User", userSchema);
 var goodsModel = dbClient.model("Goods", goodsSchema);
@@ -30,6 +34,30 @@ var weeklyPricesAndDiscountsModel = dbClient.model(
   weeklyPricesAndDiscountsSchema,
 );
 
+// var reportPeriodsQueueModel = dbClient.model(
+//   "Report_periods_queue",
+//   reportPeriodsQueueItemSchema,
+//   "Report_periods_queue",
+// );
+
+// var abandonedReportPeriodsModel = dbClient.model(
+//   "Abandoned_report_periods",
+//   reportPeriodsQueueItemSchema,
+//   "Abandoned_report_periods",
+// );
+
+// var emptyReportPeriodsModel = dbClient.model(
+//   "Empty_report_periods",
+//   emptyReportPeriodsItemSchema,
+//   "Empty_report_periods",
+// );
+
+// var lastLoadedReportsModel = dbClient.model(
+//   "Last_loaded_reports",
+//   lastLoadedReportSchema,
+//   "Last_loaded_reports",
+// );
+
 export {
   skuModel,
   userModel,
@@ -39,4 +67,8 @@ export {
   basicReportDataModel,
   reportLoadingStateModel,
   weeklyPricesAndDiscountsModel,
+  // lastLoadedReportsModel,
+  // emptyReportPeriodsModel,
+  // reportPeriodsQueueModel,
+  // abandonedReportPeriodsModel,
 };
