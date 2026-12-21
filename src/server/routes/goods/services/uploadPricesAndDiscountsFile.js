@@ -1,3 +1,4 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 import { readWeeklyPricesFile } from "./utils/weeklyPrices/index.js";
@@ -16,35 +17,46 @@ var uploadPricesAndDiscountsFileService = async (userId, fileBuffer) => {
   }
 
   var session = await dbClient.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      var { listGoods } = await getListGoodsFromDb(userId, session);
 
-  return await session.withTransaction(async () => {
-    var { listGoods } = await getListGoodsFromDb(userId, session);
+      if (!listGoods.length) {
+        return {
+          listGoodsIsEmpty: true,
+          userNotFound: false,
+          weeklyPricesAndDiscounts: [],
+        };
+      }
 
-    if (!listGoods.length) {
+      var { weeklyPricesAndDiscounts } = await readWeeklyPricesFile(
+        fileBuffer,
+        listGoods,
+      );
+
+      await setWeeklyPricesAndDiscounts(
+        userId,
+        weeklyPricesAndDiscounts,
+        session,
+      );
+
       return {
-        listGoodsIsEmpty: true,
+        weeklyPricesAndDiscounts,
         userNotFound: false,
-        weeklyPricesAndDiscounts: [],
+        listGoodsIsEmpty: false,
       };
-    }
-
-    var { weeklyPricesAndDiscounts } = await readWeeklyPricesFile(
-      fileBuffer,
-      listGoods,
-    );
-
-    await setWeeklyPricesAndDiscounts(
-      userId,
-      weeklyPricesAndDiscounts,
-      session,
-    );
+    });
+  } catch (err) {
+    errorLogger.error({ userId, err });
 
     return {
-      weeklyPricesAndDiscounts,
+      listGoodsIsEmpty: true,
       userNotFound: false,
-      listGoodsIsEmpty: false,
+      weeklyPricesAndDiscounts: [],
     };
-  });
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default uploadPricesAndDiscountsFileService;

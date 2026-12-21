@@ -4,16 +4,16 @@ import killSessions from "../../../killSessions.js";
 import { errorLogger } from "../../../../../logger.js";
 
 var defaultReportLoadingState = {
-  queueLength: 0,
   queueCapacity: 0,
+  reportsQueue: [],
+  abandonedReports: [],
+  loadedReportsCount: 0,
+  loadingStopReason: "",
+  emptyReportPeriods: [],
+  lastLoadedReport: null,
   loadingInProgress: false,
   lastReportRequestTimestamp: 0,
   isReportLoadingIsStopped: false,
-  loadingStopReason: "",
-  reportsQueue: [],
-  abandonedReports: [],
-  emptyReportPeriods: [],
-  lastLoadedReport: {},
 };
 
 var resetUserData = async (userId) => {
@@ -24,33 +24,46 @@ var resetUserData = async (userId) => {
 
   try {
     await session.withTransaction(async () => {
-      await models.skuModel.deleteMany({ userId }, { session });
+      var options = { session };
+      var userFilter = { userId };
 
-      await models.basicReportDataModel.deleteMany({ userId }, { session });
+      await models.skuModel.deleteMany(userFilter, options);
 
-      await models.taxSettingModel.deleteMany({ userId }, { session });
+      await models.basicReportDataModel.deleteMany(userFilter, options);
+
+      await models.taxSettingModel.deleteMany(userFilter, options);
 
       await models.goodsModel.updateOne(
-        { userId },
+        userFilter,
         { $set: { listGoods: [] } },
-        { session },
+        options,
       );
 
       await models.weeklyPricesAndDiscountsModel.updateOne(
-        { userId },
+        userFilter,
         { $set: { weeklyPricesAndDiscounts: [] } },
-        { session },
+        options,
       );
 
+      await models.emptyReportPeriodsModel.deleteMany(userFilter, options);
+
+      await models.abandonedReportPeriodsModel.deleteMany(userFilter, options);
+
+      await models.reportPeriodsQueueModel.deleteMany(userFilter, options);
+
+      await models.lastLoadedReportsModel.deleteOne(userFilter, options);
+
       await models.reportLoadingStateModel.updateOne(
-        { userId },
+        userFilter,
         { $set: defaultReportLoadingState },
-        { session },
+        options,
       );
     });
   } catch (err) {
     errorLogger.fatal({ userId, err });
     success = false;
+  } finally {
+    await session?.endSession();
   }
 
   return { success };

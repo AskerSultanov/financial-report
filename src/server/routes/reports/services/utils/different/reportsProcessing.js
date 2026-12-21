@@ -11,21 +11,6 @@ var { setLastReportRequestTimestamp, addReportToEmptyReportPeriods } =
 
 var selectedFields = ["listGoods.id", "listGoods.skuName"];
 
-var monthList = [
-  "январь",
-  "февраль",
-  "марта",
-  "апрель",
-  "май",
-  "июнь",
-  "июль",
-  "август",
-  "сентябрь",
-  "октябрь",
-  "ноябрь",
-  "декабрь",
-];
-
 var reportsProcessing = async (
   userId,
   dateFrom,
@@ -118,7 +103,7 @@ var reportsProcessing = async (
       dateFrom,
       dateTo,
       year: targetYear,
-      month: monthList[targetMonthIndex],
+      monthIndex: targetMonthIndex,
     },
   };
 };

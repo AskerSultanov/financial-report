@@ -6,7 +6,7 @@ var lastLoadedReportSchema = new Schema(
     year: { type: Number, required: true },
     dateTo: { type: String, required: true },
     dateFrom: { type: String, required: true },
-    reportId: { type: Number, required: true },
+    eportId: { type: Number, required: true },
     monthIndex: { type: Number, required: true, min: 0, max: 11 },
   },
   { autoIndex: false },

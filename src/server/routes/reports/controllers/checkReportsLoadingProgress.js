@@ -1,15 +1,24 @@
 import checkReportsLoadingProgressService from "../services/checkReportsLoadingProgress.js";
 
 var checkReportsLoadingProgressController = async (req, res, next) => {
-  var { loadingInProgress } = await checkReportsLoadingProgressService(
-    req.body,
-  );
+  var session = req?.session;
+
+  var { loadingInProgress, errorText } =
+    await checkReportsLoadingProgressService(req.body, session);
+
+  if (errorText) {
+    return res.json({
+      errorText,
+      infoText: "",
+      reportData: {},
+    });
+  }
 
   if (loadingInProgress) {
     return res.json({
-      infoText: "Отчет скоро будет добавлен.",
       errorText: "",
       reportData: {},
+      infoText: "Отчет скоро будет добавлен.",
     });
   }
 

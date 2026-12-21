@@ -8,9 +8,10 @@ import basicReportDataSchema from "../schemas/basicReportData.js";
 import reportLoadingStateSchema from "../schemas/reportLoadingState.js";
 import weeklyPricesAndDiscountsSchema from "../schemas/weeklyPricesAndDiscounts.js";
 
-// import lastLoadedReportSchema from "../schemas/lastLoadedReport.js";
-// import emptyReportPeriodsItemSchema from "../schemas/emptyReportPeriods.js";
-// import reportPeriodsQueueItemSchema from "../schemas/reportPeriodsQueue.js";
+import lastLoadedReportSchema from "../schemas/lastLoadedReport.js";
+import emptyReportPeriodsItemSchema from "../schemas/emptyReportPeriods.js";
+import reportPeriodsQueueItemSchema from "../schemas/reportPeriodsQueue.js";
+import abandonedPeriodsItemSchema from "../schemas/abandonedReportPeriods.js";
 
 var skuModel = dbClient.model("Sku", skuSchema);
 var userModel = dbClient.model("User", userSchema);
@@ -34,29 +35,30 @@ var weeklyPricesAndDiscountsModel = dbClient.model(
   weeklyPricesAndDiscountsSchema,
 );
 
-// var reportPeriodsQueueModel = dbClient.model(
-//   "Report_periods_queue",
-//   reportPeriodsQueueItemSchema,
-//   "Report_periods_queue",
-// );
+var reportPeriodsQueueModel = dbClient.model(
+  "Report_periods_queue",
+  reportPeriodsQueueItemSchema,
+);
 
-// var abandonedReportPeriodsModel = dbClient.model(
-//   "Abandoned_report_periods",
-//   reportPeriodsQueueItemSchema,
-//   "Abandoned_report_periods",
-// );
+var abandonedReportPeriodsModel = dbClient.model(
+  "Abandoned_report_period",
+  abandonedPeriodsItemSchema,
+);
 
-// var emptyReportPeriodsModel = dbClient.model(
-//   "Empty_report_periods",
-//   emptyReportPeriodsItemSchema,
-//   "Empty_report_periods",
-// );
+var emptyReportPeriodsModel = dbClient.model(
+  "Empty_report_period",
+  emptyReportPeriodsItemSchema,
+);
 
-// var lastLoadedReportsModel = dbClient.model(
-//   "Last_loaded_reports",
-//   lastLoadedReportSchema,
-//   "Last_loaded_reports",
-// );
+var lastLoadedReportsModel = dbClient.model(
+  "Last_loaded_report",
+  lastLoadedReportSchema,
+);
+
+var reportLoadingStateModel = dbClient.model(
+  "Report_Loading_State",
+  reportLoadingStateSchema,
+);
 
 export {
   skuModel,
@@ -67,8 +69,8 @@ export {
   basicReportDataModel,
   reportLoadingStateModel,
   weeklyPricesAndDiscountsModel,
-  // lastLoadedReportsModel,
-  // emptyReportPeriodsModel,
-  // reportPeriodsQueueModel,
-  // abandonedReportPeriodsModel,
+  lastLoadedReportsModel,
+  emptyReportPeriodsModel,
+  reportPeriodsQueueModel,
+  abandonedReportPeriodsModel,
 };

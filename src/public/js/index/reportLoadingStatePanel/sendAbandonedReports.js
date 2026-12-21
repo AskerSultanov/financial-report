@@ -10,8 +10,8 @@ var sendAbandonedReports = async (userId, needToResumeLoading) => {
       body: JSON.stringify({ userId, needToResumeLoading }),
     });
 
-    return res.status === 200;
-  } catch (e) {
+    return res.ok;
+  } catch {
     return false;
   }
 };

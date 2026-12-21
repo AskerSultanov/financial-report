@@ -1,3 +1,4 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 import recalculateTaxSettingAfterReportDeletion from "./utils/different/recalculateTaxSettingAfterReportDeletion.js";
@@ -10,41 +11,47 @@ var deleteReportService = async (data) => {
 
   var session = await dbClient.startSession();
 
-  return await session.withTransaction(async () => {
-    var { taxSettings } = await getTaxSettingsByYears(userId, session);
+  try {
+    return await session.withTransaction(async () => {
+      var { taxSettings } = await getTaxSettingsByYears(userId, session);
 
-    var { reportBeforeDeletion } = await deleteReport(
-      userId,
-      reportId,
-      session,
-    );
-
-    if (!reportBeforeDeletion) {
-      return { reportNotFound: true, reportDeleted: false };
-    }
-
-    var { dateFrom, dateTo, skus } = reportBeforeDeletion;
-
-    var startYear = +dateFrom.split("-")[0];
-    var endYear = +dateTo.split("-")[0];
-
-    var updatedTaxSettings = [];
-
-    for (var year = startYear; year <= endYear; year++) {
-      var taxSetting = taxSettings.find((item) => item.year === year);
-
-      var { recalculatedTaxSetting } = recalculateTaxSettingAfterReportDeletion(
-        taxSetting,
-        skus,
+      var { reportBeforeDeletion } = await deleteReport(
+        userId,
+        reportId,
+        session,
       );
 
-      updatedTaxSettings.push({ year, data: recalculatedTaxSetting });
-    }
+      if (!reportBeforeDeletion) {
+        return { reportNotFound: true, reportDeleted: false };
+      }
 
-    await updateTaxSettings(userId, updatedTaxSettings, session);
+      var { dateFrom, dateTo, skus } = reportBeforeDeletion;
 
-    return { reportNotFound: false, reportDeleted: true };
-  });
+      var startYear = +dateFrom.split("-")[0];
+      var endYear = +dateTo.split("-")[0];
+
+      var updatedTaxSettings = [];
+
+      for (var year = startYear; year <= endYear; year++) {
+        var taxSetting = taxSettings.find((item) => item.year === year);
+
+        var { recalculatedTaxSetting } =
+          recalculateTaxSettingAfterReportDeletion(taxSetting, skus);
+
+        updatedTaxSettings.push({ year, data: recalculatedTaxSetting });
+      }
+
+      await updateTaxSettings(userId, updatedTaxSettings, session);
+
+      return { reportNotFound: false, reportDeleted: true };
+    });
+  } catch (err) {
+    errorLogger.error({ userId, err });
+
+    return { reportNotFound: false, reportDeleted: false };
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default deleteReportService;

@@ -1,4 +1,4 @@
-var panel = `
+var panelContent = `
 <div id="loading-state-header">
   <div id="loading-state-progress-info"></div>
   <div id="loader-container">
@@ -9,7 +9,7 @@ var panel = `
 <div id="report-loading-state-progress-details">
   <details id="report-loading-state-details">
     <summary>детали</summary>
-    <details id="reports-queue">
+    <details id="reports-queue-details">
       <summary>загруженные</summary>
       <table>
         <thead>
@@ -22,7 +22,7 @@ var panel = `
         </tbody>
       </table>
     </details>
-    <details id="abandoned-reports">
+    <details id="abandoned-reports-details">
       <summary>не удалось загрузить</summary>
       <table>
         <thead>
@@ -39,8 +39,12 @@ var panel = `
 </div>
 `;
 
-var reportLoadingStatePanelContainer = document.getElementById("report-loading-state-panel");
+var reportLoadingStatePanelContainer = document.getElementById(
+  "report-loading-state-panel",
+);
 
-var showReportLoadingStatePanel = async () => (reportLoadingStatePanelContainer.innerHTML = panel);
+var showReportLoadingStatePanel = () => {
+  reportLoadingStatePanelContainer.innerHTML = panelContent;
+};
 
 export default showReportLoadingStatePanel;

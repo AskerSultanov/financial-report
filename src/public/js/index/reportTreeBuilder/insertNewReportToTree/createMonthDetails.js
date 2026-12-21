@@ -1,8 +1,11 @@
+import monthList from "./monthList.js";
 import createReportRow from "./createReportRow.js";
 import createReportsTable from "./createReportsTable.js";
 
 var createMonthDetails = (reportData) => {
-  var { year, month } = reportData;
+  var { year, monthIndex } = reportData;
+
+  var month = monthList[monthIndex];
 
   var summaryToMonthReportsContainer = document.createElement("summary");
   summaryToMonthReportsContainer.append(month);

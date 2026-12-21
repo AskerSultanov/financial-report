@@ -1,25 +1,37 @@
+import { errorLogger } from "../../../../logger.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 
-var session = null;
-var selectedFields = ["loadingInProgress"];
+var { prependToReportsQueue } = dbUtils.reportLoadingStateModelUtils;
 
-var { getReportLoadingState, prependToReportsQueue } =
-  dbUtils.reportLoadingStateModelUtils;
+var checkReportsLoadingProgressService = async (data, session) => {
+  var { userId, dateFrom, dateTo, reportLoadingState } = data;
 
-var checkReportsLoadingProgressService = async (data) => {
-  var { userId, dateFrom, dateTo } = data;
+  if (reportLoadingState.loadingInProgress) {
+    try {
+      await prependToReportsQueue(userId, dateFrom, dateTo, session);
 
-  var { loadingInProgress } = await getReportLoadingState(
-    userId,
-    session,
-    selectedFields,
-  );
+      await session.commitTransaction();
+    } catch (err) {
+      errorLogger.error({ userId, err });
 
-  if (loadingInProgress) {
-    await prependToReportsQueue(userId, dateFrom, dateTo);
+      await session.abortTransaction();
+
+      return {
+        loadingInProgress: false,
+        errorText:
+          "Произошла ошибка при попытке добавить отчетный период в очередь загрузок.\nПопробуйте еще раз.",
+      };
+    } finally {
+      if (session) {
+        await session?.endSession();
+      }
+    }
   }
 
-  return { loadingInProgress };
+  return {
+    errorText: "",
+    loadingInProgress: reportLoadingState.loadingInProgress,
+  };
 };
 
 export default checkReportsLoadingProgressService;

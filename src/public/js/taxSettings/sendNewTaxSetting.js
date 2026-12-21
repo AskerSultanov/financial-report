@@ -19,6 +19,12 @@ var sendNewTaxSetting = async (
     }),
   });
 
+  if (res.status === 304) {
+    var { errorText } = await res.json();
+    alert(errorText);
+    return;
+  }
+
   return res.ok;
 };
 

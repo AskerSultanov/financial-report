@@ -10,7 +10,7 @@ var updateTaxSettingsController = async (req, res, next) => {
   switch (taxSettingKeyName) {
     case "taxRate":
       var newTaxRate = data[taxSettingKeyName];
-      var { taxRateIsEqual } = await updateTaxRateService(
+      var { taxRateIsEqual, errorText } = await updateTaxRateService(
         userId,
         year,
         newTaxRate,
@@ -21,12 +21,16 @@ var updateTaxSettingsController = async (req, res, next) => {
         return res.sendStatus(409);
       }
 
+      if (errorText) {
+        return res.status(304).json({ errorText });
+      }
+
       break;
 
     case "mandatoryInsuranceFeeRate":
       var newMandatoryInsuranceFeeRate = data[taxSettingKeyName];
 
-      var { mandatoryInsuranceFeeRateIsEqual } =
+      var { mandatoryInsuranceFeeRateIsEqual, errorText } =
         await updateMandatoryInsuranceFeeRateService(
           userId,
           year,
@@ -36,6 +40,10 @@ var updateTaxSettingsController = async (req, res, next) => {
 
       if (mandatoryInsuranceFeeRateIsEqual) {
         return res.sendStatus(409);
+      }
+
+      if (errorText) {
+        return res.status(304).json({ errorText });
       }
 
       break;

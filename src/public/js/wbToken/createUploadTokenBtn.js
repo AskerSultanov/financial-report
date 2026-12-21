@@ -55,7 +55,7 @@ var createUploadTokenBtn = (userId, input, modal) => {
       } else if (res.status === 409) {
         alert("Токен совпадает с предыдущим");
         input.value = "";
-      } else if (res.status === 400) {
+      } else if (res.status === 400 || res.status === 304) {
         var { errorText } = await res.json();
         alert(errorText);
         input.value = "";

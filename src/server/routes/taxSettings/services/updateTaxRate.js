@@ -1,3 +1,4 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 import recalculateReportsWithNewTaxRate from "./utils/recalculateReportsWithNewTaxRate.js";
@@ -14,51 +15,63 @@ var updateTaxRateService = async (
 ) => {
   var session = await dbClient.startSession();
 
-  return await session.withTransaction(async () => {
-    var { taxSetting } = await getTaxSettingByYear(userId, year, session);
+  try {
+    return await session.withTransaction(async () => {
+      var { taxSetting } = await getTaxSettingByYear(userId, year, session);
 
-    if (taxSetting.taxRate === newTaxRate) {
-      return { taxRateIsEqual: true };
-    }
+      if (taxSetting.taxRate === newTaxRate) {
+        return { taxRateIsEqual: true, errorText: "" };
+      }
 
-    //var { reports } = await getReports(userId, session);
+      //var { reports } = await getReports(userId, session);
 
-    var updatedTaxSettings = [];
+      var updatedTaxSettings = [];
 
-    // if (!reportsNeedRecalculation) {
-    updatedTaxSettings.push({ year, data: { taxRate: newTaxRate } });
+      // if (!reportsNeedRecalculation) {
+      updatedTaxSettings.push({ year, data: { taxRate: newTaxRate } });
 
-    await updateTaxSettings(userId, updatedTaxSettings, session);
-    return { taxRateIsEqual: false };
-    //  }
+      await updateTaxSettings(userId, updatedTaxSettings, session);
+      return { taxRateIsEqual: false, errorText: "" };
+      //  }
 
-    //if (reports.length) {
-    // var resetPaidTaxAmount = -taxSetting.mandatoryInsuranceFee;
+      //if (reports.length) {
+      // var resetPaidTaxAmount = -taxSetting.mandatoryInsuranceFee;
 
-    // var { updatedSkus, finalProfit, paidTaxAmount } =
-    //   recalculateReportsWithNewTaxRate(
-    //     reports,
-    //     resetPaidTaxAmount,
-    //     newTaxRate,
-    //     year,
-    //   );
+      // var { updatedSkus, finalProfit, paidTaxAmount } =
+      //   recalculateReportsWithNewTaxRate(
+      //     reports,
+      //     resetPaidTaxAmount,
+      //     newTaxRate,
+      //     year,
+      //   );
 
-    // await updateSkus(userId, updatedSkus, session);
+      // await updateSkus(userId, updatedSkus, session);
 
-    // updatedTaxSettings.push({
-    //   year,
-    //   data: { finalProfit, paidTaxAmount, taxRate: newTaxRate },
-    // });
+      // updatedTaxSettings.push({
+      //   year,
+      //   data: { finalProfit, paidTaxAmount, taxRate: newTaxRate },
+      // });
 
-    // await updateTaxSettings(userId, updatedTaxSettings, session);
-    // return { taxRateIsEqual: false };
-    // } else {
-    // updatedTaxSettings.push({ year, data: { taxRate: newTaxRate } });
+      // await updateTaxSettings(userId, updatedTaxSettings, session);
+      // return { taxRateIsEqual: false, errorText: "" };
+      // } else {
+      // updatedTaxSettings.push({ year, data: { taxRate: newTaxRate } });
 
-    // await updateTaxSettings(userId, updatedTaxSettings, session);
-    // return { taxRateIsEqual: false };
-    //  }
-  });
+      // await updateTaxSettings(userId, updatedTaxSettings, session);
+      // return { taxRateIsEqual: false, errorText: "" };
+      //  }
+    });
+  } catch (err) {
+    errorLogger.error({ userId, err });
+
+    return {
+      taxRateIsEqual: false,
+      errorText:
+        "Не удалось установить процент налогообложения. Попробуйте еще раз.",
+    };
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default updateTaxRateService;

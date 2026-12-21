@@ -1,6 +1,7 @@
 import { dbClient } from "../../../database/index.js";
 import getTokenDetails from "./utils/getTokenDetails.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
+import { errorLogger } from "../../../../logger.js";
 
 var { getWBTokens, saveWBTokenToDb } = dbUtils.tokenModelUtils;
 
@@ -13,32 +14,44 @@ var saveTokenService = async (
 ) => {
   var session = await dbClient.startSession();
 
-  return await session.withTransaction(async () => {
-    var tokenDetails = null;
-    var isEqualToken = false;
+  try {
+    return await session.withTransaction(async () => {
+      var tokenDetails = null;
+      var isEqualToken = false;
 
-    var { tokens } = await getWBTokens(userId, session);
+      var { tokens } = await getWBTokens(userId, session);
 
-    var currentToken = tokens.find((item) => item.token === newToken)?.token;
+      var currentToken = tokens.find((item) => item.token === newToken)?.token;
 
-    if (newToken === currentToken) {
-      isEqualToken = true;
-      return { isEqualToken, tokenDetails };
-    }
+      if (newToken === currentToken) {
+        isEqualToken = true;
+        return { isEqualToken, tokenDetails, errorText: "" };
+      }
 
-    var { addedAt } = await saveWBTokenToDb(userId, newToken, type, session);
+      var { addedAt } = await saveWBTokenToDb(userId, newToken, type, session);
 
-    tokenDetails = getTokenDetails(tokenPayload);
-    tokenDetails.categories = categories;
+      tokenDetails = getTokenDetails(tokenPayload);
+      tokenDetails.categories = categories;
 
-    tokenDetails.type = type;
+      tokenDetails.type = type;
 
-    tokenDetails.addedAt = new Date(addedAt).toLocaleString("ru-RU", {
-      timeZone: "Europe/Moscow",
+      tokenDetails.addedAt = new Date(addedAt).toLocaleString("ru-RU", {
+        timeZone: "Europe/Moscow",
+      });
+
+      return { isEqualToken, tokenDetails, errorText: "" };
     });
+  } catch (err) {
+    errorLogger.error({ userId, err });
 
-    return { isEqualToken, tokenDetails };
-  });
+    return {
+      isEqualToken: false,
+      tokenDetails: {},
+      errorText: "Не удалось сохранить токен. Попробуйте еще раз",
+    };
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default saveTokenService;

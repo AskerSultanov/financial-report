@@ -1,3 +1,4 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 import recalculateReportsWithNewMandatoryInsuranceRate from "./utils/recalculateReportsWithNewMandatoryInsuranceRate.js";
@@ -14,65 +15,79 @@ var updateMandatoryInsuranceFeeRateService = async (
 ) => {
   var session = await dbClient.startSession();
 
-  return await session.withTransaction(async () => {
-    var taxSetting = await getTaxSettingByYear(userId, year, session);
+  try {
+    return await session.withTransaction(async () => {
+      var taxSetting = await getTaxSettingByYear(userId, year, session);
 
-    if (taxSetting.mandatoryInsuranceFeeRate === newMandatoryInsuranceFeeRate) {
-      return { mandatoryInsuranceFeeRateIsEqual: true };
-    }
+      if (
+        taxSetting.mandatoryInsuranceFeeRate === newMandatoryInsuranceFeeRate
+      ) {
+        return { mandatoryInsuranceFeeRateIsEqual: true, errorText: "" };
+      }
 
-    // var { reports } = await getReports(userId, session);
+      // var { reports } = await getReports(userId, session);
 
-    var updatedTaxSettings = [];
+      var updatedTaxSettings = [];
 
-    // if (!reportsNeedRecalculation) {
-    updatedTaxSettings.push({
-      year,
-      data: { mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate },
+      // if (!reportsNeedRecalculation) {
+      updatedTaxSettings.push({
+        year,
+        data: { mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate },
+      });
+
+      await updateTaxSettings(userId, updatedTaxSettings, session);
+
+      return { mandatoryInsuranceFeeRateIsEqual: false, errorText: "" };
+      // }
+
+      // if (reports.length) {
+      //   var { mandatoryInsuranceFee } = taxSetting;
+      //   var {
+      //     updatedSkus,
+      //     finalProfit,
+      //     paidInsuranceFee,
+      //     mandatoryInsuranceFeeIsPaid,
+      //   } = recalculateReportsWithNewMandatoryInsuranceRate(
+      //     year,
+      //     reports,
+      //     mandatoryInsuranceFee,
+      //     newMandatoryInsuranceFeeRate,
+      //   );
+
+      //   await updateSkus(userId, updatedSkus, session);
+
+      //   updatedTaxSettings.push({
+      //     year,
+      //     data: {
+      //       finalProfit,
+      //       paidInsuranceFee,
+      //       mandatoryInsuranceFeeIsPaid,
+      //       mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate,
+      //     },
+      //   });
+
+      //   await updateTaxSettings(userId, updatedTaxSettings, session);
+      //   return { mandatoryInsuranceFeeRateIsEqual: false, errorText: "" };
+      // } else {
+      //   updatedTaxSettings.push({
+      //     year,
+      //     data: { mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate },
+      //   });
+
+      //   await updateTaxSettings(userId, updatedTaxSettings, session);
+      //   return { mandatoryInsuranceFeeRateIsEqual: false, errorText: "" };
+      // }
     });
-
-    await updateTaxSettings(userId, updatedTaxSettings, session);
-    return { mandatoryInsuranceFeeRateIsEqual: false };
-    // }
-
-    // if (reports.length) {
-    //   var { mandatoryInsuranceFee } = taxSetting;
-    //   var {
-    //     updatedSkus,
-    //     finalProfit,
-    //     paidInsuranceFee,
-    //     mandatoryInsuranceFeeIsPaid,
-    //   } = recalculateReportsWithNewMandatoryInsuranceRate(
-    //     year,
-    //     reports,
-    //     mandatoryInsuranceFee,
-    //     newMandatoryInsuranceFeeRate,
-    //   );
-
-    //   await updateSkus(userId, updatedSkus, session);
-
-    //   updatedTaxSettings.push({
-    //     year,
-    //     data: {
-    //       finalProfit,
-    //       paidInsuranceFee,
-    //       mandatoryInsuranceFeeIsPaid,
-    //       mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate,
-    //     },
-    //   });
-
-    //   await updateTaxSettings(userId, updatedTaxSettings, session);
-    //   return { mandatoryInsuranceFeeRateIsEqual: false };
-    // } else {
-    //   updatedTaxSettings.push({
-    //     year,
-    //     data: { mandatoryInsuranceFeeRate: newMandatoryInsuranceFeeRate },
-    //   });
-
-    //   await updateTaxSettings(userId, updatedTaxSettings, session);
-    //   return { mandatoryInsuranceFeeRateIsEqual: false };
-    // }
-  });
+  } catch (err) {
+    errorLogger.error({ userId, err });
+    return {
+      mandatoryInsuranceFeeRateIsEqual: false,
+      errorText:
+        "Не удалось установить процент для обязательных страховых взносов. Попробуйте еще раз.",
+    };
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default updateMandatoryInsuranceFeeRateService;

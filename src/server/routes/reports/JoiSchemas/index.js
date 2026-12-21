@@ -9,7 +9,7 @@ import bulkEditableToSkusSchema from "./bulkEditableToSkus.js";
 import setCostPriceToSkusSchema from "./setCostPriceToSkus.js";
 import downloadReportAsXLSXSchema from "./downloadReportAsXLSX.js";
 import downloadReportsAsZipSchema from "./downloadReportsAsZip.js";
-import getreportLoadingStatechema from "./getReportLoadingState.js";
+import getreportLoadingStatechema from "../../index/joiSchemas/getReportLoadingState.js";
 import setOtherExpensesToSkuSchema from "./setOtherExpensesToSku.js";
 import setExtraAmountsToReportSchema from "./setExtraAmountsToReport.js";
 import resumeAbandonedReportsLoadingSchema from "./resumeAbandonedReportsLoading.js";

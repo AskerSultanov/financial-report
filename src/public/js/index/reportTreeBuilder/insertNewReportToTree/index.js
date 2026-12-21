@@ -1,3 +1,4 @@
+import monthList from "./monthList.js";
 import createReportRow from "./createReportRow.js";
 import createYearDetails from "./createYearDetails.js";
 import createReportsTable from "./createReportsTable.js";
@@ -6,9 +7,10 @@ import removeNoReportsMessage from "./removeNoReportsMessage.js";
 var insertNewReportToTree = (reportData) => {
   removeNoReportsMessage();
 
-  var { year, month, reportId } = reportData;
+  var { year, monthIndex, reportId } = reportData;
 
   var yearDetailsId = year;
+  var month = monthList[monthIndex];
 
   var yearDetails = document.getElementById(yearDetailsId);
 

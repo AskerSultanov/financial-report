@@ -3,8 +3,10 @@ import dbUtils from "../../../database/modelsUtil/index.js";
 import isLastRequestTooRecent from "./utils/different/isLastRequestTooRecent.js";
 import sendReportPeriodsToReportLoader from "./utils/different/sendReportPeriodsToReportLoader.js";
 
-var reportLoadDelegateService = async (data) => {
-  var { needToLoadAllReports, isPeriodWithinSameWeek } = data;
+var { getReportLoadingState } = dbUtils.reportLoadingStateModelUtils;
+
+var reportLoadDelegateService = async (data, session) => {
+  var { userId, needToLoadAllReports, isPeriodWithinSameWeek } = data;
 
   if (!isPeriodWithinSameWeek || needToLoadAllReports) {
     try {
@@ -15,9 +17,10 @@ var reportLoadDelegateService = async (data) => {
         errorText: "",
         reportData: {},
         callNext: false,
+        reportLoadingState: {},
       };
     } catch (err) {
-      errorLogger.warn({ userId: data.userId, err });
+      errorLogger.warn({ userId, err });
 
       return {
         errorText:
@@ -25,14 +28,14 @@ var reportLoadDelegateService = async (data) => {
         infoText: "",
         reportData: {},
         callNext: false,
+        reportLoadingState: {},
       };
     }
   }
 
-  var { lastReportRequestTimestamp } =
-    await dbUtils.reportLoadingStateModelUtils.getReportLoadingState(
-      data.userId,
-    );
+  var { reportLoadingState } = await getReportLoadingState(userId, session);
+
+  var { lastReportRequestTimestamp } = reportLoadingState;
 
   var { needToDelay } = isLastRequestTooRecent(lastReportRequestTimestamp);
 
@@ -45,11 +48,13 @@ var reportLoadDelegateService = async (data) => {
         errorText: "",
         reportData: {},
         callNext: false,
+        reportLoadingState: {},
       };
     } catch (err) {
-      errorLogger.warn({ userId: data.userId, err });
+      errorLogger.warn({ userId, err });
 
       return {
+        reportLoadingState,
         errorText:
           "Не удалось загрузить отчёт за выбранный период.\nПопробуйте повторить еще раз.",
         infoText: "",
@@ -64,6 +69,7 @@ var reportLoadDelegateService = async (data) => {
     infoText: "",
     reportData: {},
     callNext: true,
+    reportLoadingState,
   };
 };
 

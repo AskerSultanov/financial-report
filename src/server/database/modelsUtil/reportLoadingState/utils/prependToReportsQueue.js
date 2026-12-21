@@ -1,9 +1,27 @@
-import { reportLoadingStateModel } from "../../../models/index.js";
+import {
+  reportLoadingStateModel,
+  reportPeriodsQueueModel,
+} from "../../../models/index.js";
 
-var prependToReportsQueue = async (userId, dateFrom, dateTo) => {
+var prependToReportsQueue = async (userId, dateFrom, dateTo, session) => {
+  var { _id } = await reportPeriodsQueueModel.insertOne(
+    {
+      userId,
+      dateFrom,
+      dateTo,
+    },
+    { session },
+  );
+
   var result = await reportLoadingStateModel.updateOne(
     { userId },
-    { $push: { reportsQueue: { $each: [{ dateFrom, dateTo }], $position: 0 } }, $inc: { queueLength: 1, queueCapacity: 1 } },
+    {
+      $push: { reportsQueue: _id },
+      $inc: { queueCapacity: 1 },
+    },
+    {
+      session,
+    },
   );
   return result;
 };

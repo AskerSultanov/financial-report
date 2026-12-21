@@ -4,7 +4,7 @@ import basicReportDataSchema from "./basicReportData.js";
 var skuSchema = new Schema(
   {
     userId: { type: String, required: true },
-    reportId: { type: Number, required: true },
+    eportId: { type: Number, required: true },
 
     id: { type: Number, required: true },
     skuName: { type: String, required: true },
@@ -46,7 +46,7 @@ skuSchema.index(
 );
 
 basicReportDataSchema.pre("deleteOne", async (next) => {
-  await skuS
+  await skuS;
 });
 
 export default skuSchema;

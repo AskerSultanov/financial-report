@@ -3,7 +3,7 @@ import { Schema } from "mongoose";
 var basicReportDataSchema = new Schema(
   {
     userId: { type: String, required: true },
-    reportId: { type: Number, required: true },
+    eportId: { type: Number, required: true },
     dateFrom: { type: String, required: true },
     dateTo: { type: String, required: true },
     buybackReportIsExist: { type: Boolean, default: false },

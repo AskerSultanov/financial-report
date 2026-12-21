@@ -14,7 +14,7 @@ var resumeAbandonedReportsLoadingService = async (data) => {
     } else {
       await reportLoadingStateModelUtils.resetAbandonedReports(userId);
     }
-  } catch (e) {
+  } catch {
     success = false;
   }
 

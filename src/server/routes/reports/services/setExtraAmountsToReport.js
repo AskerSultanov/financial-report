@@ -4,6 +4,7 @@ import dbUtils from "../../../database/modelsUtil/index.js";
 import truncateNum from "./utils/reportParsing/truncateNum.js";
 import getPrevSkuData from "./utils/different/getPrevSkuData.js";
 import calcBaseAndRemainder from "./utils/different/calcBaseAndRemainder.js";
+import { errorLogger } from "../../../../logger.js";
 
 var { getSkusFromReport, updateSkus } = dbUtils.skuModelUtils;
 var { getTaxSettingByYear, updateTaxSettings } = dbUtils.taxSettingModelUtils;
@@ -27,127 +28,140 @@ var setExtraAmountsToReportService = async (data) => {
 
   var session = await dbClient.startSession();
 
-  return await session.withTransaction(async () => {
-    var { skusFromReport } = await getSkusFromReport(
-      userId,
-      reportId,
-      [],
-      year,
-      session,
-    );
-
-    if (!skusFromReport.length) {
-      return { reportNotFound: true, data: {} };
-    }
-
-    var skusFilteredByYear;
-    var { taxSetting } = await getTaxSettingByYear(userId, year, session);
-
-    if (isCrossYearPeriod) {
-      skusFilteredByYear = skusFromReport.filter((sku) => sku.year === year);
-    } else {
-      skusFilteredByYear = skusFromReport;
-    }
-
-    var { baseCents, remainderCents } = calcBaseAndRemainder(
-      updateField.value,
-      skusFilteredByYear.length,
-    );
-
-    var { key } = updateField;
-    var step = remainderCents >= 0 ? 1 : -1;
-    var remainderAbs = Math.abs(remainderCents);
-
-    var updatedSkus = [];
-    var prevAmount = skusFilteredByYear.reduce((a, i) => a + i[key], 0);
-    var prevFinalProfit = skusFilteredByYear.reduce(
-      (a, i) => a + i.finalProfit,
-      0,
-    );
-
-    var newFinalProfit = 0;
-
-    for (var i = 0; i < skusFilteredByYear.length; i++) {
-      var extraCents = i < remainderAbs ? step : 0;
-      var cents = baseCents + extraCents;
-
-      var sku = skusFilteredByYear[i];
-      var prevSkuData = getPrevSkuData(sku);
-
-      sku[key] = cents / 100;
-
-      var { updatedSkuFields } = calcUtils.sku.restParams(
-        sku,
-        prevSkuData,
-        taxSetting,
+  try {
+    return await session.withTransaction(async () => {
+      var { skusFromReport } = await getSkusFromReport(
+        userId,
+        reportId,
+        [],
+        year,
+        session,
       );
 
-      newFinalProfit += updatedSkuFields.finalProfit;
+      if (!skusFromReport.length) {
+        return { reportNotFound: true, data: {}, errorText: "" };
+      }
 
-      var updatedSku = {
-        year,
-        reportId,
-        skuName: sku.skuName,
-        data: { ...updatedSkuFields, [key]: sku[key] },
-      };
+      var skusFilteredByYear;
+      var { taxSetting } = await getTaxSettingByYear(userId, year, session);
 
-      updatedSkus.push(updatedSku);
-      skusDataToClient.push(updatedSku);
-    }
+      if (isCrossYearPeriod) {
+        skusFilteredByYear = skusFromReport.filter((sku) => sku.year === year);
+      } else {
+        skusFilteredByYear = skusFromReport;
+      }
 
-    var recalculatedFinalProfit =
-      taxSetting.finalProfit - prevFinalProfit + newFinalProfit;
+      var { baseCents, remainderCents } = calcBaseAndRemainder(
+        updateField.value,
+        skusFilteredByYear.length,
+      );
 
-    var recalculatedAmount = 0;
+      var { key } = updateField;
+      var step = remainderCents >= 0 ? 1 : -1;
+      var remainderAbs = Math.abs(remainderCents);
 
-    switch (key) {
-      case "tax":
-        key = "paidTaxAmount";
-        recalculatedAmount =
-          taxSetting.paidTaxAmount - prevAmount + updateField.value;
+      var updatedSkus = [];
+      var prevAmount = skusFilteredByYear.reduce((a, i) => a + i[key], 0);
+      var prevFinalProfit = skusFilteredByYear.reduce(
+        (a, i) => a + i.finalProfit,
+        0,
+      );
 
-        break;
+      var newFinalProfit = 0;
 
-      case "insuranceFee":
-        key = "paidInsuranceFee";
+      for (var i = 0; i < skusFilteredByYear.length; i++) {
+        var extraCents = i < remainderAbs ? step : 0;
+        var cents = baseCents + extraCents;
 
-        recalculatedAmount =
-          taxSetting.paidInsuranceFee - prevAmount + updateField.value;
-        break;
+        var sku = skusFilteredByYear[i];
+        var prevSkuData = getPrevSkuData(sku);
 
-      case "additionalInsuranceFee":
-        key = "additionalInsuranceFee";
+        sku[key] = cents / 100;
 
-        recalculatedAmount =
-          taxSetting.additionalInsuranceFee - prevAmount + updateField.value;
-        break;
-    }
+        var { updatedSkuFields } = calcUtils.sku.restParams(
+          sku,
+          prevSkuData,
+          taxSetting,
+        );
 
-    var updatedTaxSettings = [
-      {
-        year,
-        data: {
-          [key]: truncateNum(recalculatedAmount),
-          finalProfit: truncateNum(recalculatedFinalProfit),
+        newFinalProfit += updatedSkuFields.finalProfit;
+
+        var updatedSku = {
+          year,
+          reportId,
+          skuName: sku.skuName,
+          data: { ...updatedSkuFields, [key]: sku[key] },
+        };
+
+        updatedSkus.push(updatedSku);
+        skusDataToClient.push(updatedSku);
+      }
+
+      var recalculatedFinalProfit =
+        taxSetting.finalProfit - prevFinalProfit + newFinalProfit;
+
+      var recalculatedAmount = 0;
+
+      switch (key) {
+        case "tax":
+          key = "paidTaxAmount";
+          recalculatedAmount =
+            taxSetting.paidTaxAmount - prevAmount + updateField.value;
+
+          break;
+
+        case "insuranceFee":
+          key = "paidInsuranceFee";
+
+          recalculatedAmount =
+            taxSetting.paidInsuranceFee - prevAmount + updateField.value;
+          break;
+
+        case "additionalInsuranceFee":
+          key = "additionalInsuranceFee";
+
+          recalculatedAmount =
+            taxSetting.additionalInsuranceFee - prevAmount + updateField.value;
+          break;
+      }
+
+      var updatedTaxSettings = [
+        {
+          year,
+          data: {
+            [key]: truncateNum(recalculatedAmount),
+            finalProfit: truncateNum(recalculatedFinalProfit),
+          },
         },
-      },
-    ];
+      ];
 
-    await updateSkus(userId, updatedSkus, session);
-    await updateTaxSettings(userId, updatedTaxSettings, session);
+      await updateSkus(userId, updatedSkus, session);
+      await updateTaxSettings(userId, updatedTaxSettings, session);
 
-    var startYear = +dateFrom.split("-")[0];
-    var endYear = +dateTo.split("-")[0];
+      var startYear = +dateFrom.split("-")[0];
+      var endYear = +dateTo.split("-")[0];
+
+      return {
+        errorText: "",
+        reportNotFound: false,
+        data: {
+          skusDataToClient,
+          requiredYear: year,
+          years: [startYear, endYear],
+        },
+      };
+    });
+  } catch (err) {
+    errorLogger.error({ userId, err });
 
     return {
+      data: {},
       reportNotFound: false,
-      data: {
-        skusDataToClient,
-        requiredYear: year,
-        years: [startYear, endYear],
-      },
+      errorText: "Не удалось установить значение. Попробуйте еще раз",
     };
-  });
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default setExtraAmountsToReportService;

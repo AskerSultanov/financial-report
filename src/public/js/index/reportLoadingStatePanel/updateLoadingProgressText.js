@@ -1,76 +1,88 @@
 var queueCapacityBeforeZeroed = 0;
 var stoppedLoadingText = "остановлена";
-var getLoadingProgressText = (loadingInProgress) => (loadingInProgress ? "активна" : "закончена");
+
+var getLoadingProgressText = (loadingInProgress) =>
+  loadingInProgress ? "активна" : "закончена";
+
 var delay = async () => new Promise((res) => setTimeout(res, 3000));
+
+var reasonsMap = {
+  tokenIsExpired: "токен просрочен",
+  isTokenMissing: "отсутствие токена",
+};
 
 var updateLoadingProgressText = async (loadingState) => {
   var progressInfoText;
 
-  var loadingStateProgressInfoElement = document.getElementById("loading-state-progress-info");
-  var loadingStateProgressStatusElement = document.getElementById("loading-state-progress-status");
+  var loadingStateProgressInfoElem = document.getElementById(
+    "loading-state-progress-info",
+  );
+  var loadingStateProgressStatusElem = document.getElementById(
+    "loading-state-progress-status",
+  );
 
-  var { queueCapacity, queueLength, loadingInProgress, abandonedReports, isReportLoadingIsStopped, loadingStopReason } = loadingState;
+  var loadingStopReasonElem = document.getElementById("loading-stop-reason");
 
-  var numberOfSavedReports = queueCapacity - queueLength - abandonedReports.length;
+  var {
+    queueLength,
+    queueCapacity,
+    loadingStopReason,
+    loadingInProgress,
+    abandonedReportQty,
+    loadedReportsCount,
+    isReportLoadingIsStopped,
+  } = loadingState;
+
+  var numberOfSavedReports =
+    queueCapacity - loadedReportsCount - abandonedReportQty;
 
   var progressStatusText = getLoadingProgressText(loadingInProgress);
 
   if (isReportLoadingIsStopped) {
-    var loadingStopReasonElement = document.getElementById("loading-stop-reason");
+    loadedReportsCountBeforeStopping = loadedReportsCount;
 
-    if (!loadingStopReasonElement) {
-      loadingStopReasonElement = document.createElement("div");
-      loadingStopReasonElement.id = "loading-stop-reason";
+    if (!loadingStopReasonElem) {
+      loadingStopReasonElem = document.createElement("div");
+      loadingStopReasonElem.id = "loading-stop-reason";
     }
 
-    loadingStopReasonElement.textContent = "Причина: " + getReasonText(loadingStopReason);
+    var reasonMsg = reasonsMap[loadingStopReason];
 
-    loadingStateProgressStatusElement.textContent = "Загрузка: " + stoppedLoadingText + "\n";
-    loadingStateProgressStatusElement.insertAdjacentElement("afterend", loadingStopReasonElement);
+    loadingStopReasonElem.textContent = `Причина: ${reasonMsg}`;
+
+    loadingStateProgressStatusElem.textContent = `Загрузка: ${stoppedLoadingText}\n`;
+
+    loadingStateProgressStatusElem.insertAdjacentElement(
+      "afterend",
+      loadingStopReasonElem,
+    );
   } else {
-    loadingStateProgressStatusElement.textContent = "Загрузка: " + progressStatusText;
+    loadingStopReasonElem?.remove();
+
+    loadingStateProgressStatusElem.textContent = `Загрузка: ${progressStatusText}`;
   }
 
   if (queueLength === 0) {
-    numberOfSavedReports = queueCapacity - queueLength - abandonedReports.length;
-
     if (numberOfSavedReports === 0) {
-      progressInfoText = `Загружено: ${queueCapacityBeforeZeroed} / ${queueCapacityBeforeZeroed}`;
-      loadingStateProgressInfoElement.textContent = progressInfoText;
+      progressInfoText = `Загружено: ${loadedReportsCount} / ${queueCapacityBeforeZeroed}`;
+      loadingStateProgressInfoElem.textContent = progressInfoText;
 
       await delay();
     } else {
-      numberOfSavedReports = queueCapacityBeforeZeroed - queueLength - abandonedReports.length;
-
-      progressInfoText = `Загружено: ${numberOfSavedReports} / ${queueCapacityBeforeZeroed}`;
-      loadingStateProgressInfoElement.textContent = progressInfoText;
+      progressInfoText = `Загружено: ${loadedReportsCount} / ${queueCapacityBeforeZeroed}`;
+      loadingStateProgressInfoElem.textContent = progressInfoText;
     }
 
     queueCapacityBeforeZeroed = 0;
   } else if (queueLength === 1) {
     queueCapacityBeforeZeroed = queueCapacity;
 
-    progressInfoText = `Загружено: ${numberOfSavedReports} / ${queueCapacity}`;
-    loadingStateProgressInfoElement.textContent = progressInfoText;
+    progressInfoText = `Загружено: ${loadedReportsCount} / ${queueCapacity}`;
+    loadingStateProgressInfoElem.textContent = progressInfoText;
   } else {
-    progressInfoText = `Загружено: ${numberOfSavedReports} / ${queueCapacity}`;
-    loadingStateProgressInfoElement.textContent = progressInfoText;
+    progressInfoText = `Загружено: ${loadedReportsCount} / ${queueCapacity}`;
+    loadingStateProgressInfoElem.textContent = progressInfoText;
   }
 };
 
 export default updateLoadingProgressText;
-
-var getReasonText = function (reason) {
-  var reasonText = "";
-
-  switch (reason) {
-    case "isTokenMissing":
-      reasonText = "отсутствие токена";
-      break;
-    case "tokenIsExpired":
-      reasonText = "токен просрочен";
-      break;
-  }
-
-  return reasonText;
-};

@@ -4,9 +4,9 @@ import { getReportLoadingState } from "../../../database/modelsUtil/reportLoadin
 var checkForStoppedReportLoadingController = async (req, res, next) => {
   var { userId } = req.body;
 
-  var userReportLoadingState = await getReportLoadingState(userId);
+  var { reportLoadingState } = await getReportLoadingState(userId);
 
-  if (userReportLoadingState.isReportLoadingIsStopped) {
+  if (reportLoadingState.isReportLoadingIsStopped) {
     await sendResumeLoadingRequest(userId);
   }
 };

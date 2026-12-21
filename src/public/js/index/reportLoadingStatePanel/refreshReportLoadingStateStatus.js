@@ -1,43 +1,55 @@
-import insertDataToTable from "./insertDataToTable.js";
 import checkReportInTree from "./checkReportInTree.js";
+import resetTableBodyById from "./resetTableBodyById.js";
 import sendAbandonedReports from "./sendAbandonedReports.js";
 import getReportLoadingState from "./getReportLoadingState.js";
 import { insertNewReportToTree } from "../reportTreeBuilder/index.js";
 import updateLoadingProgressText from "./updateLoadingProgressText.js";
+import removeReportPeriodFromLoadingStateTable from "./removeReportPeriodFromLoadingStateTable.js";
 import { disableParentReportLoadingStatePanel } from "./toggleVisibilityOfParentReportLoadingStatePanel.js";
 
 var FIRST_REQUEST_DELAY_MS = 5_000;
-var NEXT_REQUEST_DELAY_MS = 30_000;
-var nextRequestDelay = async (isFirstRequest) =>
-  new Promise((res) => (isFirstRequest ? setTimeout(res, FIRST_REQUEST_DELAY_MS) : setTimeout(res, NEXT_REQUEST_DELAY_MS)));
+var NEXT_REQUEST_DELAY_MS = 5_000;
 
-var delayToAbandonedReportsLoading = async () => new Promise((res) => setTimeout(res, FIRST_REQUEST_DELAY_MS));
-
-var reportsQueueTbodyId = "reports-queue-tbody";
 var abandonedReportsTbodyId = "abandoned-reports-tbody";
-var retryAbandonedReportsLoadingMsg = "Повторить загрузку отчётов, которые не удалось загрузить";
+
+var nextRequestDelay = async (isFirstRequest) =>
+  new Promise((res) =>
+    isFirstRequest
+      ? setTimeout(res, FIRST_REQUEST_DELAY_MS)
+      : setTimeout(res, NEXT_REQUEST_DELAY_MS),
+  );
+
+var delayToAbandonedReportsLoading = async () =>
+  new Promise((res) => setTimeout(res, FIRST_REQUEST_DELAY_MS));
+
+var retryAbandonedReportsLoadingMsg =
+  "Повторить загрузку отчётов, которые не удалось загрузить";
 
 var refreshReportLoadingStateStatus = async (userId) => {
   var isFirstRequest = true;
-  var reportsQueueTbody = document.getElementById(reportsQueueTbodyId);
-  var abandonedReportsTbody = document.getElementById(abandonedReportsTbodyId);
 
   while (true) {
     await nextRequestDelay(isFirstRequest);
+
     isFirstRequest = false;
 
-    var reportLoadingState = await getReportLoadingState(userId);
-    var { reportsQueue, abandonedReports, loadingInProgress, lastLoadedReport, isReportLoadingIsStopped } = reportLoadingState;
+    var { reportLoadingState } = await getReportLoadingState(userId);
 
-    await resetReportsQueueTable();
-    await resetAbandonedReportsTable();
+    if (!reportLoadingState) {
+      continue;
+    }
+
+    var {
+      lastLoadedReport,
+      loadingInProgress,
+      abandonedReportQty,
+      isReportLoadingIsStopped,
+    } = reportLoadingState;
+
     await updateLoadingProgressText(reportLoadingState);
 
-    insertDataToTable(reportsQueue, reportsQueueTbodyId);
-    insertDataToTable(abandonedReports, abandonedReportsTbodyId);
-
     if (isReportLoadingIsStopped) {
-      break;
+      continue;
     }
 
     if (lastLoadedReport?.reportId) {
@@ -46,25 +58,22 @@ var refreshReportLoadingStateStatus = async (userId) => {
       if (reportIsNotInTree) {
         insertNewReportToTree(lastLoadedReport);
       }
+
+      removeReportPeriodFromLoadingStateTable(lastLoadedReport.dateFrom);
     }
 
     if (!loadingInProgress) {
-      if (hasAbandonedReports()) {
+      if (abandonedReportQty) {
         var needToResumeLoading = confirm(retryAbandonedReportsLoadingMsg);
 
         var success = await sendAbandonedReports(userId, needToResumeLoading);
 
         if (success) {
-          if (needToResumeLoading) {
-            await delayToAbandonedReportsLoading(
-              
-            );
+          resetTableBodyById(abandonedReportsTbodyId);
 
-            await resetAbandonedReportsTable();
-            insertDataToTable(abandonedReports, reportsQueueTbodyId);
+          if (needToResumeLoading) {
+            await delayToAbandonedReportsLoading();
           } else {
-            await resetReportsQueueTable();
-            await resetAbandonedReportsTable();
             disableParentReportLoadingStatePanel();
             break;
           }
@@ -72,9 +81,11 @@ var refreshReportLoadingStateStatus = async (userId) => {
           var errMsg;
 
           if (needToResumeLoading) {
-            errMsg = "Произошла ошибка при попытке загрузить отчёты. Попробуйте еще раз.";
+            errMsg =
+              "Произошла ошибка при попытке загрузить отчёты. Попробуйте еще раз.";
           } else {
-            errMsg = "Произошла ошибка при попытке избавиться от незагруженных отчётов. Попробуйте еще раз.";
+            errMsg =
+              "Произошла ошибка при попытке избавиться от незагруженных отчётов. Попробуйте еще раз.";
           }
 
           alert(errMsg);
@@ -86,19 +97,7 @@ var refreshReportLoadingStateStatus = async (userId) => {
     }
   }
 
-  return true;
-
-  function hasAbandonedReports() {
-    return abandonedReportsTbody.hasChildNodes();
-  }
-
-  async function resetAbandonedReportsTable() {
-    abandonedReportsTbody.innerHTML = "";
-  }
-
-  async function resetReportsQueueTable() {
-    reportsQueueTbody.innerHTML = "";
-  }
+  return { loadingCompleted: true };
 };
 
 export default refreshReportLoadingStateStatus;

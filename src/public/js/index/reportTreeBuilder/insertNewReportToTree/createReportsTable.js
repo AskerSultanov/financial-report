@@ -1,7 +1,10 @@
+import monthList from "./monthList.js";
 import createReportsTableHead from "./table/createReportsTableHead.js";
 
 var createReportsTable = (reportData, reportRow) => {
-  var { year, month, reportId } = reportData;
+  var { year, monthIndex, reportId } = reportData;
+
+  var month = monthList[monthIndex];
 
   var tbodyId = `tbody_year_${year}_month_${month}`;
   var tbody = document.getElementById(tbodyId);

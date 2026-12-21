@@ -1,3 +1,4 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
 import dbUtils from "../../../database/modelsUtil/index.js";
 
@@ -9,12 +10,11 @@ var removeUserController = async (req, res, next) => {
       await dbUtils.userModelUtils.deleteUserFromDb(req.body.userId, session);
       res.sendStatus(200);
     });
-  } catch (e) {
+  } catch (err) {
+    errorLogger.error({ userId: req.body.userId, err });
     res.sendStatus(304);
   } finally {
-    if (session.inTransaction()) {
-      await session.endSession();
-    }
+    await session?.endSession();
   }
 };
 

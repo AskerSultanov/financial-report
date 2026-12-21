@@ -1,14 +1,13 @@
-import insertDataToTable from "./insertDataToTable.js";
 import getReportLoadingState from "./getReportLoadingState.js";
 import updateLoadingProgressText from "./updateLoadingProgressText.js";
 import showReportLoadingStatePanel from "./showReportLoadingStatePanel.js";
 import refreshReportLoadingStateStatus from "./refreshReportLoadingStateStatus.js";
+import reportLoadingStateTablesHandler from "./reportLoadingStateTablesHandler.js";
+import showReportLoadingStatePanelToAbandoned from "./showReportLoadingStatePanelToAbandoned.js";
 import { enableParentReportLoadingStatePanel } from "./toggleVisibilityOfParentReportLoadingStatePanel.js";
 
 var nextRequestDelay = 5000;
 var builderWasCalled = false;
-var reportsQueueTbodyId = "reports-queue-tbody";
-var abandonedReportsTbodyId = "abandoned-reports-tbody";
 
 var reportLoadingStatePanelBuilder = async (
   userId,
@@ -21,9 +20,10 @@ var reportLoadingStatePanelBuilder = async (
     if (!isMainPageLoad) {
       await new Promise((resolve) => {
         var timerId = setInterval(async () => {
-          reportLoadingState = await getReportLoadingState(userId);
+          reportLoadingState = (await getReportLoadingState(userId))
+            .reportLoadingState;
 
-          if (reportLoadingState.loadingInProgress) {
+          if (reportLoadingState?.loadingInProgress) {
             clearInterval(timerId);
             resolve();
           }
@@ -31,21 +31,29 @@ var reportLoadingStatePanelBuilder = async (
       });
     }
 
-    if (reportLoadingState.loadingInProgress) {
-      var { reportsQueue, abandonedReports } = reportLoadingState;
-
+    if (reportLoadingState?.loadingInProgress) {
       enableParentReportLoadingStatePanel();
-      await showReportLoadingStatePanel();
+      showReportLoadingStatePanel();
       await updateLoadingProgressText(reportLoadingState);
 
-      insertDataToTable(reportsQueue, reportsQueueTbodyId);
-      insertDataToTable(abandonedReports, abandonedReportsTbodyId);
+      reportLoadingStateTablesHandler(userId);
 
-      var loadingCompleted = await refreshReportLoadingStateStatus(userId);
+      var { loadingCompleted } = await refreshReportLoadingStateStatus(userId);
 
       if (loadingCompleted) {
         builderWasCalled = false;
       }
+
+      return;
+    }
+
+    if (reportLoadingState.abandonedReportQty) {
+      console.log("a");
+
+      enableParentReportLoadingStatePanel();
+      showReportLoadingStatePanelToAbandoned(userId);
+
+      return;
     }
 
     builderWasCalled = false;

@@ -1,11 +1,21 @@
 import doRequest from "../../utils/doRequest.js";
 
 var getReportLoadingState = async (userId) => {
-  var url = "/report/loading-state/" + userId + "/";
+  var url = "/my/loading-state/" + userId + "/";
 
-  var res = await doRequest(url);
-  var reportLoadingState = await res.json();
-  return reportLoadingState;
+  try {
+    var res = await doRequest(url);
+
+    if (!res.ok) {
+      return { reportLoadingState: null };
+    }
+
+    var { reportLoadingState } = await res.json();
+
+    return { reportLoadingState };
+  } catch {
+    return { reportLoadingState: null };
+  }
 };
 
 export default getReportLoadingState;

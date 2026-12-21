@@ -4,7 +4,6 @@ var getReport = async (userId, reportId, session) => {
   var sessionOptions = session
     ? { session }
     : { readPreference: "secondaryPreferred" };
-
   var report = await basicReportDataModel
     .findOne({ userId, reportId }, null, {
       ...sessionOptions,

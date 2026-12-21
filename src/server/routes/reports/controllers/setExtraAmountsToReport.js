@@ -1,9 +1,8 @@
 import setExtraAmountsToReportService from "../services/setExtraAmountsToReport.js";
 
 var setExtraAmountsToReport = async (req, res, next) => {
-  var { data, reportNotFound } = await setExtraAmountsToReportService(req.body);
-
-  var errorText = "";
+  var { data, reportNotFound, errorText } =
+    await setExtraAmountsToReportService(req.body);
 
   if (reportNotFound) {
     errorText = "Отчет не найден";

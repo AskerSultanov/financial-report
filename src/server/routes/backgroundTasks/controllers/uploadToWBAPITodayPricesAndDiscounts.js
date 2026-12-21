@@ -1,7 +1,8 @@
+import { errorLogger } from "../../../../logger.js";
 import { dbClient } from "../../../database/index.js";
+import dbUtils from "../../../database/modelsUtil/index.js";
 import parseJwt from "../../WBToken/services/utils/parseJwt.js";
 import wbapi from "../../reports/services/utils/WBAPI/index.js";
-import dbUtils from "../../../database/modelsUtil/index.js";
 import getCurrentDayMSK from "../services/getCurrentDayMSK.js";
 import checkTokenExpiry from "../../WBToken/services/utils/checkTokenExpiry.js";
 
@@ -65,10 +66,11 @@ var uploadToWBAPITodayPricesAndDiscountsController = async (req, res, next) => {
           }
         }
       });
-    } catch (e) {
+    } catch (err) {
+      errorLogger.error({ userId, err });
     } finally {
       if (session) {
-        await session.endSession();
+        await session?.endSession();
       }
     }
   }

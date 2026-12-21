@@ -1,7 +1,7 @@
 import setOtherExpensesToSkuService from "../services/setOtherExpensesToSku.js";
 
 var setOtherExpensesToSkuController = async (req, res, next) => {
-  var { reportNotFound, otherExpensesIsEqual, updatedSkuData } =
+  var { reportNotFound, otherExpensesIsEqual, updatedSkuData, errorText } =
     await setOtherExpensesToSkuService(req.body);
 
   if (reportNotFound) {
@@ -12,7 +12,11 @@ var setOtherExpensesToSkuController = async (req, res, next) => {
     return res.sendStatus(409);
   }
 
-  return res.json(updatedSkuData);
+  if (errorText) {
+    return res.status(304).json({ errorText });
+  }
+
+  return res.json({ updatedSkuData });
 };
 
 export default setOtherExpensesToSkuController;

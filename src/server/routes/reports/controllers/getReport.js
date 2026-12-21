@@ -7,7 +7,7 @@ var getReportController = async (req, res, next) => {
   if (reportNotFound) {
     return res.sendStatus(404);
   }
-
+  console.log(report);
   return res.json({
     report,
     signedUrls,

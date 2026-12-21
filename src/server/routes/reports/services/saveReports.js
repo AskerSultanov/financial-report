@@ -1,15 +1,14 @@
 import wbapi from "./utils/WBAPI/index.js";
-import { dbClient } from "../../../database/index.js";
+import { errorLogger } from "../../../../logger.js";
 import getNextMonday from "./utils/different/getNextMonday.js";
 import reportsProcessing from "./utils/different/reportsProcessing.js";
 import isWeeklyFinancialReportNotYetAvailable from "./utils/different/isWeeklyFinancialReportNotYetAvailable.js";
 
-var fiveMinInMs = 300_000;
 var isReportFromFile = false;
-var sessionOptions = { maxTimeMs: fiveMinInMs };
 
-var saveReportsService = async (data) => {
-  var { dateTo, dateFrom, userId, wbtoken } = data;
+var saveReportsService = async (data, session) => {
+  var { userId, dateFrom, dateTo, wbtoken } = data;
+
   var reports = await wbapi.getReports(userId, dateFrom, dateTo, wbtoken);
 
   if (!reports.weeklyFinancialReport.length) {
@@ -27,15 +26,13 @@ var saveReportsService = async (data) => {
 
   if (isEqual && isWeeklyFinancialReportNotYetAvailable(reports)) {
     return {
-      infoText: "Отчет за выбранный период еще не готов.\nПопробуйте позже.",
       reportData: {},
       errorText: "",
+      infoText: "Отчет за выбранный период еще не готов.\nПопробуйте позже.",
     };
   }
 
-  var session = await dbClient.startSession(sessionOptions);
-
-  return await session.withTransaction(async () => {
+  try {
     var { reportData, reportPeriodIsEmpty } = await reportsProcessing(
       userId,
       dateFrom,
@@ -51,12 +48,27 @@ var saveReportsService = async (data) => {
       infoText = "Нет данных за отчетный период";
     }
 
+    await session.commitTransaction();
+
     return {
       reportData,
       infoText,
       errorText: "",
     };
-  });
+  } catch (err) {
+    errorLogger.error({ userId, err });
+
+    await session.abortTransaction();
+
+    return {
+      reportData: {},
+      infoText: "",
+      errorText:
+        "Произошла ошибка при попытке создать отчет.\nПопробуйте еще раз через минуту.",
+    };
+  } finally {
+    await session?.endSession();
+  }
 };
 
 export default saveReportsService;

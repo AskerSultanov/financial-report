@@ -4,6 +4,7 @@ import sendReportPeriod from "./sendReportPeriod.js";
 import navigateTo from "../../../utils/navigateTo.js";
 import { showSpinner, hideSpinner } from "./loaderSpinner.js";
 import bootstrapYearSelector from "../../yearSelector/index.js";
+import replaceCharToNumberAndDash from "./replaceCharToNumberAndDash.js";
 import { insertNewReportToTree } from "../../reportTreeBuilder/index.js";
 import switchToRequiredYear from "../../yearSelector/switchToRequiredYear.js";
 import reportLoadingStatePanelBuilder from "../../reportLoadingStatePanel/index.js";
@@ -68,6 +69,9 @@ var createSaveButton = (
       alert("Произошла ошибка...");
     }
   };
+
+  dateFromInputElem.addEventListener("input", replaceCharToNumberAndDash);
+  dateToInputElem.addEventListener("input", replaceCharToNumberAndDash);
 
   return button;
 };

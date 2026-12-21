@@ -21,6 +21,12 @@ var sendChangedData = async (data, targetUrlEnding) => {
     return;
   }
 
+  if (res.status === 304) {
+    var { errorText } = await res.json();
+    alert(errorText);
+    return;
+  }
+
   if (!res.ok) {
     alert("Не удалось изменить данные");
     return;

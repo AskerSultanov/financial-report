@@ -22,7 +22,6 @@ import setCostPriceToSkusController from "./controllers/setCostPriceToSkus.js";
 import downloadReportAsXLSXController from "./controllers/downloadReportAsXLSX.js";
 import downloadReportsAsZipController from "./controllers/downloadReportsAsZip.js";
 import setOtherExpensesToSkuController from "./controllers/setOtherExpensesToSku.js";
-import getReportLoadingStateController from "./controllers/getReportLoadingState.js";
 import checkReportsLoadingProgressController from "./controllers/checkReportsLoadingProgress.js";
 import resumeAbandonedReportsLoadingController from "./controllers/resumeAbandonedReportsLoading.js";
 import getReportFieldsDescriptionPageController from "./controllers/getReportFieldsDescriptionPage.js";
@@ -75,15 +74,6 @@ router.post(
   "/xlsx/",
   joiSchemaValidator(joiSchemas.downloadReportAsXLSXSchema),
   downloadReportAsXLSXController,
-);
-
-router.get(
-  "/loading-state/:userId/",
-  joiSchemaValidator(
-    joiSchemas.getreportLoadingStatechema,
-    needToValidateReqParams,
-  ),
-  getReportLoadingStateController,
 );
 
 router.post(

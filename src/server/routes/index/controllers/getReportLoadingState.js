@@ -5,7 +5,7 @@ var getReportLoadingStateController = async (req, res, next) => {
 
   var { reportLoadingState } = await getReportLoadingStateService(userId);
 
-  return res.json(reportLoadingState);
+  return res.json({ reportLoadingState });
 };
 
 export default getReportLoadingStateController;
