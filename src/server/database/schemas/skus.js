@@ -4,7 +4,7 @@ import basicReportDataSchema from "./basicReportData.js";
 var skuSchema = new Schema(
   {
     userId: { type: String, required: true },
-    eportId: { type: Number, required: true },
+    reportId: { type: Number, required: true },
 
     id: { type: Number, required: true },
     skuName: { type: String, required: true },
