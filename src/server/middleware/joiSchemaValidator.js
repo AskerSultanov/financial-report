@@ -1,6 +1,19 @@
 var joiSchemaValidator =
   (schema, needToValidateReqParams = false) =>
   (req, res, next) => {
+    var schemaKeys = schema.describe().keys;
+    var keyUserIdExist = schemaKeys.hasOwnProperty("userId");
+
+    if (keyUserIdExist) {
+      var role = req.payload.role;
+      var userIdFromJWTToken = req.payload.userId;
+      var userIdFromRequest = req.body?.userId || req.params?.userId;
+
+      if (userIdFromRequest !== userIdFromJWTToken && role === "user") {
+        return res.sendStatus(401);
+      }
+    }
+
     var error;
 
     if (needToValidateReqParams) {
